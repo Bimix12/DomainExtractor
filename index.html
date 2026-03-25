@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Domain Tools</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-b from-indigo-50 to-white min-h-screen p-10 font-sans">
+
+<div class="max-w-5xl mx-auto">
+  <h1 class="text-5xl font-extrabold text-center mb-12 text-indigo-900">Domain Tools</h1>
+
+  <!-- Tabs -->
+  <div class="flex justify-center gap-4 mb-10">
+    <button id="tabExtractBtn" onclick="switchTab('extract')" class="px-6 py-3 rounded-xl bg-indigo-200 text-indigo-700">Extract Domains</button>
+    <button id="tabConvertBtn" onclick="switchTab('convert')" class="px-6 py-3 rounded-xl text-gray-600">Convert</button>
+    <button id="tabOpenBtn" onclick="switchTab('open')" class="px-6 py-3 rounded-xl text-gray-600">Open</button>
+    <button id="tabPhoneBtn" onclick="switchTab('phone')" class="px-6 py-3 rounded-xl text-gray-600">Phones</button>
+  </div>
+
+  <!-- Extract -->
+  <section id="tabExtract" class="tab-content bg-white p-6 rounded-xl shadow">
+    <textarea id="inputText" class="w-full p-3 border rounded mb-3" rows="6"></textarea>
+    <button onclick="extractDomains()" class="bg-indigo-600 text-white px-5 py-2 rounded">Extract</button>
+    <textarea id="outputText" class="w-full p-3 border rounded mt-4" rows="8" readonly></textarea>
+  </section>
+
+  <!-- Convert -->
+  <section id="tabConvert" class="tab-content hidden bg-white p-6 rounded-xl shadow">
+    <textarea id="domainInput" class="w-full p-3 border rounded mb-4" rows="6"></textarea>
+
+    <div class="mb-4 flex gap-4 flex-wrap">
+      <label><input type="checkbox" class="extCheckbox" value=".net" checked> .net</label>
+      <label><input type="checkbox" class="extCheckbox" value=".co" checked> .co</label>
+      <label><input type="checkbox" class="extCheckbox" value=".co.in"> .co.in</label>
+      <label><input type="checkbox" class="extCheckbox" value=".in"> .in</label>
+      <label><input type="checkbox" class="extCheckbox" value=".us"> .us</label>
+    </div>
+
+    <button onclick="convertDomains()" class="bg-indigo-600 text-white px-5 py-2 rounded">Convert</button>
+
+    <textarea id="resultOutput" class="w-full p-3 border rounded mt-4" rows="8" readonly></textarea>
+  </section>
+
+  <!-- Open -->
+  <section id="tabOpen" class="tab-content hidden bg-white p-6 rounded-xl shadow">
+    <textarea id="bulkOpenInput" class="w-full p-3 border rounded mb-3" rows="6"></textarea>
+    <button onclick="openBulkUrls()" class="bg-indigo-600 text-white px-5 py-2 rounded">Open</button>
+  </section>
+
+  <!-- Phones -->
+  <section id="tabPhone" class="tab-content hidden bg-white p-6 rounded-xl shadow">
+    <textarea id="phoneInput" class="w-full p-3 border rounded mb-3" rows="6"></textarea>
+    <button onclick="extractPhones()" class="bg-indigo-600 text-white px-5 py-2 rounded">Extract Phones</button>
+    <textarea id="phoneOutput" class="w-full p-3 border rounded mt-4" rows="8" readonly></textarea>
+  </section>
+
+</div>
+
+<script>
+
+// ✅ tabs FIXED
+function switchTab(tab){
+  const tabs = ['extract','convert','open','phone'];
+
+  tabs.forEach(t=>{
+    document.getElementById('tab'+capitalize(t)).classList.add('hidden');
+    document.getElementById('tab'+capitalize(t)+'Btn').classList.remove('bg-indigo-200','text-indigo-700');
+    document.getElementById('tab'+capitalize(t)+'Btn').classList.add('text-gray-600');
+  });
+
+  document.getElementById('tab'+capitalize(tab)).classList.remove('hidden');
+  document.getElementById('tab'+capitalize(tab)+'Btn').classList.add('bg-indigo-200','text-indigo-700');
+}
+
+function capitalize(s){
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// Domains
+function extractDomains(){
+  let text = document.getElementById("inputText").value;
+  let regex = /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi;
+  let res = [...new Set(text.match(regex) || [])];
+  document.getElementById("outputText").value = res.join("\n");
+}
+
+// 🔥 convert FIXED (full logic)
+function convertDomains(){
+  let input = document.getElementById('domainInput').value.trim();
+
+  let allExt = [".net",".co",".co.in",".in",".us"];
+
+  let selected = [...document.querySelectorAll('.extCheckbox:checked')].map(e=>e.value);
+
+  if(selected.length === 0){
+    selected = allExt;
+  }
+
+  let lines = input.split("\n").map(l=>l.trim()).filter(Boolean);
+  let results = [];
+
+  lines.forEach(d=>{
+    if(d.endsWith('.com')){
+      let base = d.replace('.com','');
+      selected.forEach(ext=>results.push(base+ext));
+    }
+  });
+
+  document.getElementById('resultOutput').value = results.join("\n");
+}
+
+// Open
+function openBulkUrls(){
+  let urls = document.getElementById('bulkOpenInput').value.split("\n");
+
+  urls.forEach(u=>{
+    if(u.trim()){
+      if(!u.startsWith("http")) u="https://"+u;
+      window.open(u,'_blank');
+    }
+  });
+}
+
+// Phones
+function extractPhones(){
+  let text = document.getElementById("phoneInput").value;
+
+  let regex = /(\+?1[\s\-]?)?\(?\d{3}\)?[\s\-]?\d{3}[\s\-]?\d{4}/g;
+
+  let matches = text.match(regex) || [];
+
+  let cleaned = matches.map(n=>n.replace(/\D/g,''));
+
+  let unique = [...new Set(cleaned)];
+
+  document.getElementById("phoneOutput").value = unique.join("\n");
+}
+
+// default
+switchTab('extract');
+
+</script>
+
+</body>
+</html>
